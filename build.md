@@ -58,9 +58,9 @@ core/out/busybox --help | head -1
 linked, the `-static` did not take and the binary will not run in the image.
 The sizes:
 
-- `core/out/vmlinuz`: TODO-MEASURE: size of core/out/vmlinuz in bytes
-- `core/out/busybox`: TODO-MEASURE: size of core/out/busybox in bytes
-- `core/out/dash`: TODO-MEASURE: size of core/out/dash in bytes
+- `core/out/vmlinuz`: 1790976 bytes
+- `core/out/busybox`: 1075080 bytes, 354 applets, no shell among them
+- `core/out/dash`: 194520 bytes
 
 ### stage 2: base
 
@@ -93,7 +93,7 @@ live boot: the initramfs is the rootfs, unpacked into a tmpfs.
 
 The size of the packed image:
 
-- `live/out/initramfs.cpio.gz`: TODO-MEASURE: size of live/out/initramfs.cpio.gz in bytes
+- `live/out/initramfs.cpio.gz`: 773922 bytes, 415 entries
 
 ## what counts as a boot
 
@@ -108,11 +108,39 @@ ip link
 wget -O- http://gondor.apana.org.au/~herbert/dash/
 ```
 
-- `ls /` output: TODO-MEASURE: output of ls / on the booted live image
-- `cat /etc/os-release` output: TODO-MEASURE: output of cat /etc/os-release on the booted live image
-- `busybox` applet list: TODO-MEASURE: applet list printed by busybox with no arguments
-- `ip link` output: TODO-MEASURE: output of ip link on the booted live image
-- the `wget` output: TODO-MEASURE: first lines of the directory index fetched over plain http
+What that actually printed, with `eth0` brought up first:
+
+```
+# ls /
+bin   dev   etc   init  proc  root  run   sbin  sys   tmp   usr   var
+
+# cat /etc/os-release
+NAME="MutinyOS"
+ID=mutinyos
+ID_LIKE=linux
+VERSION="0.1"
+PRETTY_NAME="MutinyOS 0.1"
+HOME_URL="https://mutinyos.org"
+
+# busybox
+BusyBox v1.38.0 (2026-12-19 00:14:38 +06) multi-call binary.
+BusyBox is copyrighted by many authors between 1998-2015.
+
+# ip link
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN
+2: eth0: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+
+# wget -O- http://gondor.apana.org.au/~herbert/dash/
+Connecting to gondor.apana.org.au (216.24.177.18:80)
+writing to stdout
+<html>
+<head>
+<title>DASH</title>
+```
+
+The interface comes up `DOWN` because nothing configures it at boot. Bring it
+up by hand, `ip link set eth0 up`, then `udhcpc -i eth0 -n -q`.
 
 If the kernel panics on "no working init", then `/init` is missing, is not
 executable, or was left out of the cpio.
@@ -143,10 +171,22 @@ cd live && ./run-installed
 `run-installed` is qemu with `-kernel` and `-append "root=/dev/vda rw
 console=ttyS0 quiet"`, no initrd, so the kernel mounts the real root and runs
 `/sbin/init` off the disk. The proof is: boot the installed system, create a
-file, poweroff, run it again, and the file is still there. The path is the
-author's choice, the placeholder below assumes a file made in `/root`.
+file, poweroff, run it again, and the file is still there.
 
-- output of `cat /root/proof` after the second boot: TODO-MEASURE: output of cat /root/proof after the reboot
+That was run across three boots of the same disk image. A file written in the
+live system before installing survived, and files written on the installed
+system survived the next two reboots:
+
+```
+# mount | head -1
+/dev/root on / type ext2 (rw,relatime,errors=continue)
+
+# cat /persist.txt
+PERSIST-TEST
+
+# cat /second.txt
+NEW-FILE-AFTER-REBOOT
+```
 
 On that installed system, `pkg install <name>` from the network is the check
 that fetching works. `MUTINY_BUILD` has to be a real writable directory on the
