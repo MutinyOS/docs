@@ -1,0 +1,70 @@
+# mutinyos
+
+MutinyOS is an independent Linux distribution built from scratch. The kernel,
+busybox and dash are compiled on the host as static musl binaries and packed
+into an initramfs that boots to a shell, and everything past that floor is
+fetched over the network by `pkg` when someone asks for it.
+
+## the three philosophies
+
+- **UNIX**: one binary per job. busybox ships applets, dash is the only shell.
+- **suckless**: software stays minimal. static musl, no dynamic loader, no
+  locale, no module tree.
+- **KISS**: a recipe is three files. no metadata format, no solver.
+
+## what is in the image
+
+- linux 7.3.9, built from source with a tinyconfig plus the options a boot
+  needs
+- busybox 1.38.0, static musl, ash compiled out (`CONFIG_ASH=n`), applets only
+- dash, static musl, which is `/bin/sh` and the login shell
+- the `base` tree: `inittab`, `rc.init`, `rc.shutdown`, `fstab`, `passwd`,
+  `group`, `os-release`, `hostname`, `issue`, `motd`, `mutiny-install`
+- `pkg` and the recipes from `repo`, so there is something to install
+- `/init`, four lines: mount proc, sys and dev, then exec `/sbin/init`
+
+There is no libc file, no `/lib/ld-musl-x86_64.so.1`, no compiler and no man
+pages.
+
+## build and boot
+
+```
+cd core && ./build all
+cd ../live && ./make && ./run
+```
+
+`live/make` assembles the rootfs and packs the initramfs. `live/run` boots it
+under qemu with `-kernel -initrd` on a serial console. `build.md` has the full
+walkthrough, the installer and the persistence check.
+
+## repos
+
+Each directory under the workspace is its own git repo. The root is not a repo.
+
+- `core`: builds the kernel, busybox and dash on the host into `core/out/`
+- `base`: the file tree that makes this a distro and not busybox on a kernel
+- `pkg`: the package manager, fetch a package and install it or remove it
+- `repo`: the recipes, pure data, three files each
+- `live`: packs the initramfs and boots it, the only repo that knows the
+  others exist
+- `docker`: alpine plus qemu, boots the artifacts `core` and `live` made
+- `docs`: this write up
+
+## known limits
+
+- **no bootloader.** neither syslinux nor grub is on the host, so there is no
+  burnable iso yet and no bare disk that boots on real hardware. the demo
+  boots the kernel directly with `qemu -kernel`.
+- **http only.** a static busybox `wget` has no tls and there is no openssl in
+  the image, so `pkg` reaches only mirrors that serve plain http.
+  cdn.kernel.org and busybox.net both answer 301 to https.
+- **no locales and no NSS.** musl has neither and the image has no use for
+  them.
+- **no kernel modules.** `CONFIG_MODULES=n`. what the kernel cannot do built
+  in, it does not do.
+- **no dynamic loader.** a binary either runs or it was not built for this
+  system.
+- **no compiler in the image.** nothing is compiled on the booted system.
+
+`philosophy.md` covers what each philosophy cost. `packages.md` covers recipes
+and what `pkg install` does.
