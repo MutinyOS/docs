@@ -54,11 +54,16 @@ cd ../live && ./make && ./run
 ### step 1, `core`
 
 `./build` is a dispatcher over `mk/kernel`, `mk/busybox` and `mk/dash`, and
-`all` runs the three in that order. Sources are fetched into `.build/` and the
-artifacts land in `core/out/`. Each script skips when its artifact is already
-there, so a second run prints `nothing to do` and rebuilds nothing. `./build
-clean` removes `core/out` and the unpacked source directories but keeps the
-tarballs, since they are slow to get.
+`all` runs the three in that order, saying which one it is on. Sources are
+fetched into `.build/` and the artifacts land in `core/out/`. Each script skips
+when its artifact is already there, so a second run prints `nothing to do` and
+rebuilds nothing. `./build clean` removes `core/out` and the unpacked source
+directories but keeps the tarballs, since they are slow to get.
+
+The downloads show a progress bar. The kernel tarball is 162708736 bytes, so
+it is worth watching rather than staring at a blank terminal. Each download
+goes to a `.part` file and is checked against the size upstream says it should
+be before it is moved into place.
 
 What step 1 produces, measured:
 
