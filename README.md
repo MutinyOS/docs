@@ -104,10 +104,32 @@ live/out/initramfs.cpio.gz`, `-append "console=ttyS0 quiet"`, `-m 512M` and
 `-nographic`. It adds `-enable-kvm` when `/dev/kvm` is readable.
 
 The boot is quiet, so what you get is the banner from `/etc/issue` and a dash
-prompt on the serial console:
+prompt on the serial console. The banner is tux drawn in white and red with a
+yellow beak, then the system information:
 
 ```
 Run /init as init process
+
+                              ██▄▄
+                              ██████▄▄
+                              ██▀▀▀▀
+                              ██
+          ████████████████████████████         .--.
+          ████████████████████████████        |o_o |
+          ██████    ████████    ██████        |:_/ |
+          ██████    ████████    ██████       //   \ @
+          ██████    ████████    ██████      (|     | )
+          ██████    ████████    ██████     /'\_   _/`\
+============================================\___)=(___/====
+~                                                         ~
+~                   Welcome to MutinyOS                   ~
+~                                                         ~
+============================================================
+
+  TTY: console
+  Time: Sun Dec 20 06:07:51 UTC 2026
+  Kernel version: 7.3.9
+
 mutinyos 0.1
 # ls /
 bin   dev   etc   init  proc  root  run   sbin  sys   tmp   usr   var
